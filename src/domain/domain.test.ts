@@ -136,6 +136,7 @@ describe("predictions", () => {
     const over = FIXTURE.deliveries.filter((delivery) => delivery.over === 0);
     expect(marketPhase(1, over, meta)).toBe("resolved");
     expect(marketPhase(2, over, meta)).toBe("open");
+    expect(marketPhase(2, [first!], meta)).toBe("open");
 
     const market = proposeMarkets(score, 1, undefined).find((item) => item.kind === "runs10");
     expect(market).toBeDefined();
@@ -147,6 +148,24 @@ describe("predictions", () => {
     const ledger = projectLedger([pick], [market!], over, "chasing");
     expect(ledger.bank).toBe(STARTING_BANK - 50 + 100);
     expect(ledger.streak).toBe(1);
+  });
+
+  it("opens the next over on a live feed that has no scripted plan", () => {
+    const bare = { ...meta, overs: [] };
+    const first = FIXTURE.deliveries[0]!;
+    const view = selectMatchView({
+      meta: bare,
+      deliveries: [first],
+      picks: [],
+      fantasyOn: false,
+      enrichments: {},
+      stake: 25,
+    });
+    expect(view.focusPhase).toBe("open");
+    expect(view.focusOver).toBe(2);
+    expect(view.markets).toHaveLength(3);
+    expect(view.ledgerBank).toBe(STARTING_BANK);
+    expect(view.markets.every((item) => item.phase === "open")).toBe(true);
   });
 
   it("does not pay a pick twice if the ledger is recomputed", () => {

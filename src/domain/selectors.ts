@@ -12,6 +12,7 @@ import {
   resolveMarket,
   settlePick,
   STARTING_BANK,
+  withLiveOvers,
   type PickSettlement,
 } from "@/domain/predictions";
 import { projectInnings, projectPrefix } from "@/domain/project";
@@ -98,8 +99,8 @@ export interface SelectorInput {
 
 export function selectMatchView(input: SelectorInput): MatchView {
   if (!input.meta) return emptyView();
-  const meta = input.meta;
   const deliveries = input.deliveries;
+  const meta = withLiveOvers(input.meta, deliveries);
   const projection = projectInnings(deliveries, meta);
   const score = projection.final;
   const batting = teamById(meta, meta.battingTeamId);

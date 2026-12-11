@@ -7,6 +7,7 @@ import { STAKE_CHOICES } from "@/domain/predictions";
 import type { MatchView } from "@/domain/selectors";
 import { useMatchStore } from "@/state/match-store";
 import { Button } from "@/components/ui/button";
+import { PulseRoom } from "@/components/pulse-room";
 
 export function OverWar({ view }: { view: MatchView }) {
   const reduce = useReducedMotion();
@@ -14,6 +15,8 @@ export function OverWar({ view }: { view: MatchView }) {
   const setStake = useMatchStore((state) => state.setStake);
   const placePick = useMatchStore((state) => state.placePick);
   const phase = view.focusPhase;
+  const matchId = useMatchStore((state) => state.matchId);
+  const openCall = view.markets.find((item) => item.phase === "open");
 
   return (
     <section aria-label="Over-War" className="mp-glass rounded-3xl p-4">
@@ -31,7 +34,7 @@ export function OverWar({ view }: { view: MatchView }) {
         </div>
       </div>
       <p className="mt-2 text-sm text-muted-foreground">
-        Free calls. They lock when the over starts on your stream, then settle with the last ball.
+        Free calls on the next over. They lock when that over starts, then settle with its last ball.
       </p>
       <div className="mt-3 flex gap-2" role="group" aria-label="Stake">
         {STAKE_CHOICES.map((amount) => (
@@ -111,6 +114,11 @@ export function OverWar({ view }: { view: MatchView }) {
       <p className="mt-4 text-xs leading-relaxed text-white/45">
         Pulse Points are free. They cannot be bought, cashed out, or turned into DreamBucks.
       </p>
+      <PulseRoom
+        matchId={matchId}
+        stake={stake}
+        openCall={openCall ? { id: openCall.market.id, prompt: openCall.market.prompt, yesOdds: openCall.market.yesOdds, noOdds: openCall.market.noOdds } : null}
+      />
     </section>
   );
 }

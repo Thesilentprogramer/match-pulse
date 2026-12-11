@@ -121,8 +121,25 @@ export function overFinished(overNumber: number, deliveries: readonly Delivery[]
   const balls = overDeliveries(deliveries, overNumber - 1);
   const legal = balls.filter((delivery) => delivery.kind !== "wide").length;
   if (legal >= 6) return true;
-  const later = deliveries.some((delivery) => delivery.over > overNumber - 1);
-  return result !== "chasing" && balls.length > 0 && !later;
+  // A later over on the tape means this one has been bowled, even when the feed skipped a ball.
+  if (deliveries.some((delivery) => delivery.over > overNumber - 1)) return true;
+  return result !== "chasing" && balls.length > 0;
+}
+
+/**
+ * Live feeds arrive without a scripted over list. Pad the plan from the balls
+ * already in, plus the next over, so a call has somewhere to land.
+ */
+export function withLiveOvers(meta: InningsMeta, deliveries: readonly Delivery[]): InningsMeta {
+  const maxIndex = deliveries.reduce((max, delivery) => Math.max(max, delivery.over), -1);
+  const need = Math.min(250, Math.max(meta.overs.length, maxIndex + 2, 1));
+  if (meta.overs.length >= need) return meta;
+  const overs = meta.overs.slice();
+  for (let over = overs.length; over < need; over += 1) {
+    const bowlerId = [...deliveries].reverse().find((delivery) => delivery.over === over)?.bowlerId ?? "";
+    overs.push({ over, bowlerId });
+  }
+  return { ...meta, overs };
 }
 
 export function marketPhase(overNumber: number, deliveries: readonly Delivery[], meta: InningsMeta): MarketPhase {
@@ -133,8 +150,21 @@ export function marketPhase(overNumber: number, deliveries: readonly Delivery[],
   if (overFinished(overNumber, deliveries, result)) return "resolved";
   if (balls.length > 0) return "locked";
   if (result !== "chasing") return "upcoming";
-  if (overIndex === 0 || overFinished(overNumber - 1, deliveries, result)) return "open";
-  return "upcoming";
+  const previousStarted = overIndex === 0 || overDeliveries(deliveries, overIndex - 1).length > 0 || overFinished(overNumber - 1, deliveries, result);
+  return previousStarted ? "open" : "upcoming";
+}
+
+export function outcomeForMarket(marketId: string, deliveries: readonly Delivery[], meta: InningsMeta): "yes" | "no" | null {
+  const [overText, kind] = marketId.split(":");
+  const over = Number(overText);
+  if (!Number.isInteger(over) || !KINDS.includes(kind as MarketKind)) return null;
+  const planned = withLiveOvers(meta, deliveries);
+  const result = inningsResult(deliveries, planned);
+  if (!overFinished(over, deliveries, result)) return null;
+  return resolveMarket(
+    { id: marketId, over, kind: kind as MarketKind, prompt: "", detail: "", yesProb: 0.5, yesOdds: 2, noOdds: 2, bowlerId: "" },
+    overDeliveries(deliveries, over - 1),
+  );
 }
 
 export function resolveMarket(market: Market, balls: readonly Delivery[]): "yes" | "no" {

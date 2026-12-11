@@ -31,7 +31,7 @@ Optional copy upgrade: copy `.env.example` to `.env.local` and set `OPENAI_API_K
 ## Demo script, about three minutes
 
 1. Open **Demo** and press **5×**. The innings runs in about three minutes. Cards appear as each ball arrives. The break before each over stays long enough to call, even at 20×.
-2. Open **Over-War**. Stake 25. Tap Yes or No. The call locks when the over starts and settles when it ends. A correct call toasts the points.
+2. Open **Calls**. Stake 25. Tap Yes or No on the next over. The call locks when that over starts and settles when it ends. **Host a room**, share the four-letter code, and friends stake the same free Pulse Points stack. Points cannot be cashed out.
 3. Open **Pod**. Aisha, Rohan, Neha, Vikram, and Kunal are simulated friends with stable habits. The stand meter is this over. "Take of the over" is the sharpest correct call.
 4. Long-press a card, or tap **Whisper**, for the plain-language version. Switch **EN / Hinglish / Plain** for the commentary line.
 5. **Why points moved** reads a sample Flex XI. A six by the captain is 6 runs + 2 bonus, doubled, in one sentence.

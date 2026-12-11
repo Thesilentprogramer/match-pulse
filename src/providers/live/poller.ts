@@ -4,7 +4,7 @@ import { cricApiGet, type CricApiResult } from "@/providers/cricapi/client";
 import { nextCricApiDelayMs, nextCricbuzzDelayMs, type CricPhase } from "@/providers/cricapi/budget";
 import { chaseLine, readHits, snapshotFromMatch, type CricMatch } from "@/providers/cricapi/delta";
 import { CRICBUZZ_LIVE_URL, cricbuzzMatchUrl, fetchCricbuzz } from "@/providers/cricbuzz/fetch";
-import { parseLiveScoresHtml, parseMatchHtml, type CricbuzzListItem } from "@/providers/cricbuzz/parse";
+import { parseLiveScoresHtml, parseMatchHtml, statusChip, type CricbuzzListItem } from "@/providers/cricbuzz/parse";
 import { CricbuzzDataSource } from "@/providers/cricbuzz/source";
 import { demoMatches, isDemoMatch } from "@/providers/live/demos";
 import type { Catalog, CatalogMatch, FeedBadge } from "@/providers/live/types";
@@ -64,7 +64,7 @@ export function createLivePoller(deps: PollerDeps) {
   async function loadCatalog(): Promise<Catalog> {
     try {
       const html = await deps.cricbuzzLive();
-      const items = parseLiveScoresHtml(html).filter((item) => item.inProgress);
+      const items = parseLiveScoresHtml(html).sort((a, b) => listRank(a) - listRank(b));
       buzzItems = items;
       return {
         source: "cricbuzz",
@@ -254,11 +254,18 @@ function demoSnap(id: string, note: string | null = null): MatchSnap {
 function buzzCatalogItem(item: CricbuzzListItem): CatalogMatch {
   return {
     id: `cb-${item.matchId}`,
-    label: item.title,
+    label: [statusChip(item.state, item.status), item.title, item.scoreText].filter(Boolean).join(" · "),
     badge: "cricbuzz",
-    live: true,
-    detail: [item.status, item.scoreText].filter(Boolean).join(" · "),
+    live: item.inProgress,
+    detail: item.status,
   };
+}
+
+function listRank(item: CricbuzzListItem): number {
+  const chip = statusChip(item.state, item.status);
+  if (chip === "LIVE") return 0;
+  if (chip === "RESULT") return 2;
+  return 1;
 }
 
 function cricCatalogItem(match: CricMatch): CatalogMatch {

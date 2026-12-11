@@ -31,7 +31,7 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
 export async function GET(request: Request): Promise<Response> {
   await connection();
   const url = new URL(request.url);
-  const matchId = url.searchParams.get("match") ?? fixtureSource.meta().id;
+  const matchId = url.searchParams.get("match") ?? url.searchParams.get("matchId") ?? fixtureSource.meta().id;
   if (!isDemoMatch(matchId)) return liveScoreStream(request, matchId);
   const afterSeq = clampInt(url.searchParams.get("after"), 0, 10_000);
   const burstUntilSeq = clampInt(url.searchParams.get("burst"), 0, 10_000);

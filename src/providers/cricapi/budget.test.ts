@@ -20,9 +20,9 @@ describe("cricapi budget", () => {
     expect(spent).toBe(12 * 60 * 60 * 1000);
   });
 
-  it("keeps Cricbuzz inside a 15 to 30 second live window", () => {
-    expect(nextCricbuzzDelayMs({ live: true, changed: true, failures: 0 })).toBe(15_000);
-    expect(nextCricbuzzDelayMs({ live: true, changed: false, failures: 0 })).toBe(25_000);
+  it("polls a live Cricbuzz match every 12 to 15 seconds", () => {
+    expect(nextCricbuzzDelayMs({ live: true, changed: true, failures: 0 })).toBe(12_000);
+    expect(nextCricbuzzDelayMs({ live: true, changed: false, failures: 0 })).toBe(15_000);
     expect(nextCricbuzzDelayMs({ live: true, changed: false, failures: 3 })).toBe(30_000);
     expect(nextCricbuzzDelayMs({ live: false, changed: true, failures: 0 })).toBeGreaterThan(30_000);
   });

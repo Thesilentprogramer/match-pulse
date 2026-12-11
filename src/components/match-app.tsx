@@ -149,11 +149,11 @@ export function MatchApp() {
                   picked.current = true;
                   applyChoice(choice);
                 }}
-                className={`max-w-[14rem] shrink-0 truncate rounded-full border px-3 py-1.5 text-left text-sm ${
+                className={`max-w-[26rem] shrink-0 truncate rounded-full border px-3 py-1.5 text-left text-sm ${
                   selected ? "border-[var(--mp-accent)] bg-[var(--mp-accent)] text-white" : "border-white/15 bg-black/40 text-white/85"
                 }`}
               >
-                {choice.badge === "cricbuzz" ? "Live · " : choice.badge === "cricapi" ? "Delayed · " : ""}
+                {choice.badge === "cricapi" ? "Delayed · " : ""}
                 {choice.label}
               </button>
             );
@@ -357,8 +357,9 @@ function applyChoice(next: CatalogMatch) {
 
 function rank(match: CatalogMatch): number {
   if (match.badge === "cricbuzz" && match.live) return 0;
-  if (match.badge === "cricapi") return 1;
-  return 2;
+  if (match.badge === "cricbuzz") return 1;
+  if (match.badge === "cricapi") return 2;
+  return 3;
 }
 
 function stubMeta(id: string, label: string): InningsMeta {

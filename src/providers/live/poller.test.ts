@@ -41,7 +41,8 @@ describe("live poller", () => {
   it("serves every client from one Cricbuzz fetch until the delay elapses", async () => {
     const { poller, calls, advance } = harness();
     const catalog = await poller.getCatalog();
-    expect(catalog.matches.some((match) => match.badge === "cricbuzz" && match.id === "cb-175690")).toBe(true);
+    expect(catalog.matches.some((match) => match.badge === "cricbuzz" && match.id === "cb-175690" && match.live)).toBe(true);
+    expect(catalog.matches.some((match) => match.id === "cb-161260" && match.live === false && match.label.startsWith("RESULT"))).toBe(true);
     expect(catalog.matches.some((match) => match.badge === "demo")).toBe(true);
     const first = await poller.getMatch("cb-175690");
     const second = await poller.getMatch("cb-175690");

@@ -13,6 +13,7 @@ export interface CricbuzzListItem {
   city: string;
   scoreText: string;
   inProgress: boolean;
+  listed: boolean;
 }
 
 export interface CricbuzzSnapshot {
@@ -26,10 +27,39 @@ const EARLIER_BOWL = "cb-earlier-bowl";
 
 export function parseLiveScoresHtml(html: string): CricbuzzListItem[] {
   const text = flightText(html);
-  const parsed = sliceJson(text, '"matches":[');
-  const matches = Array.isArray(parsed) ? parsed : asRecord(parsed).matches;
-  if (!Array.isArray(matches)) throw new Error("Cricbuzz live list had no matches.");
-  return matches.map(readListItem).filter((item): item is CricbuzzListItem => item !== null);
+  // Cricbuzz now nests every category under currentMatchesList.typeMatches.
+  // Older pages (and the saved fixture) still use a flat "matches" array.
+  const root = text.includes('"currentMatchesList":')
+    ? sliceJson(text, '"currentMatchesList":')
+    : sliceJson(text, '"matches":[');
+  const rows: unknown[] = [];
+  collectMatchRows(root, rows);
+  if (rows.length === 0) throw new Error("Cricbuzz live list had no matches.");
+  const seen = new Set<number>();
+  const items: CricbuzzListItem[] = [];
+  for (const row of rows) {
+    const item = readListItem(row);
+    if (!item || !item.listed || seen.has(item.matchId)) continue;
+    seen.add(item.matchId);
+    items.push(item);
+  }
+  return items;
+}
+
+function collectMatchRows(value: unknown, into: unknown[]): void {
+  if (Array.isArray(value)) {
+    for (const item of value) collectMatchRows(item, into);
+    return;
+  }
+  const record = asRecord(value);
+  if (record.matchInfo || asRecord(record.match).matchInfo) {
+    into.push(record);
+    return;
+  }
+  if (Array.isArray(record.typeMatches)) collectMatchRows(record.typeMatches, into);
+  if (record.seriesAdWrapper) collectMatchRows(record.seriesAdWrapper, into);
+  if (Array.isArray(record.seriesMatches)) collectMatchRows(record.seriesMatches, into);
+  if (Array.isArray(record.matches)) collectMatchRows(record.matches, into);
 }
 
 export function parseMatchHtml(html: string): CricbuzzSnapshot {
@@ -242,26 +272,48 @@ function dismissalFrom(text: string): Dismissal {
   return "unspecified";
 }
 
+export function statusChip(state: string, status: string): string {
+  const blob = `${state} ${status}`.toLowerCase();
+  if (/stumps/.test(blob)) return "STUMPS";
+  if (/innings break/.test(blob)) return "INNINGS BREAK";
+  if (/\blunch\b/.test(blob)) return "LUNCH";
+  if (/\btea\b/.test(blob)) return "TEA";
+  if (/drinks/.test(blob)) return "DRINKS";
+  if (/complete|won|abandon|drawn|tied|result/.test(blob)) return "RESULT";
+  if (/in progress|\blive\b/.test(blob)) return "LIVE";
+  if (/\brain\b/.test(blob)) return "RAIN";
+  return (state || "LIVE").toUpperCase();
+}
+
+function onTheBoard(state: string, status: string): boolean {
+  if (/upcoming|preview|postpone/.test(state.toLowerCase())) return false;
+  const chip = statusChip(state, status);
+  return chip === "LIVE" || chip === "STUMPS" || chip === "INNINGS BREAK" || chip === "LUNCH" || chip === "TEA" || chip === "DRINKS" || chip === "RAIN" || chip === "RESULT";
+}
+
 function readListItem(value: unknown): CricbuzzListItem | null {
-  const match = asRecord(asRecord(value).match);
-  const info = asRecord(match.matchInfo);
+  const record = asRecord(value);
+  const match = asRecord(record.match);
+  const info = asRecord(match.matchInfo ?? record.matchInfo);
   const id = numberish(info.matchId);
   if (id === null) return null;
   const team1 = readSide(info.team1);
   const team2 = readSide(info.team2);
   const venue = asRecord(info.venueInfo);
   const state = stringish(info.state) ?? "";
+  const status = stringish(info.status) ?? state;
   return {
     matchId: id,
     title: [team1.short, "vs", team2.short, stringish(info.matchDesc)].filter(Boolean).join(" "),
     format: stringish(info.matchFormat) ?? "T20",
     state,
-    status: stringish(info.status) ?? state,
+    status,
     teams: [team1, team2],
     venue: stringish(venue.ground) ?? "",
     city: stringish(venue.city) ?? "",
-    scoreText: scoreText(asRecord(match.matchScore)),
-    inProgress: /in progress|live/i.test(state),
+    scoreText: scoreText(asRecord(match.matchScore ?? record.matchScore)),
+    inProgress: statusChip(state, status) === "LIVE",
+    listed: onTheBoard(state, status),
   };
 }
 
@@ -277,7 +329,8 @@ function inningsText(teamScore: Record<string, unknown>): string[] {
     if (runs === null) return "";
     const wickets = numberish(inn.wickets);
     const overs = numberish(inn.overs);
-    return `${runs}/${wickets ?? 0}${overs === null ? "" : ` (${overs})`}`;
+    const score = wickets === null ? String(runs) : `${runs}/${wickets}`;
+    return `${score}${overs === null ? "" : ` (${overs})`}`;
   });
 }
 
@@ -289,7 +342,13 @@ function chaseTarget(
 ): { runs: number; balls: number; provisional: boolean } {
   const published = numberish(mini.target);
   if (published && published > runs) {
-    return { runs: published, balls: formatBalls(format), provisional: false };
+    const oversRem = numberish(mini.oversRem);
+    const limited = !format.toUpperCase().includes("TEST");
+    const balls =
+      limited && oversRem !== null && oversRem > 0 && oversRem <= 50
+        ? legalBalls + legalBallsFromOvers(oversRem)
+        : formatBalls(format);
+    return { runs: published, balls, provisional: false };
   }
   // No target yet (first innings, a break, a Test day). Keep the innings open
   // for a few balls without inventing a 50-over or 450-over chase. The win

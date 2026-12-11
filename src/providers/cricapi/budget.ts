@@ -48,6 +48,6 @@ function clamp(value: number, min: number, max: number): number {
 /** Cricbuzz is the fast source. Stay inside 15–30s while a match is live. */
 export function nextCricbuzzDelayMs(input: { live: boolean; changed: boolean; failures: number }): number {
   if (!input.live) return 120_000;
-  const base = input.changed ? 15_000 : 25_000;
+  const base = input.changed ? 12_000 : 15_000;
   return Math.min(30_000, base + Math.max(0, input.failures) * 5_000);
 }

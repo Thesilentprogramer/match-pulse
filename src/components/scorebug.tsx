@@ -22,7 +22,9 @@ export function Scorebug({
   const striker = batterLine(meta, score?.strikerId ?? null, score, true);
   const nonStriker = batterLine(meta, score?.nonStrikerId ?? null, score, false);
   const noChase = view.equation.startsWith("No target");
-  const statusLine = meta?.firstInnings.replace(/^First innings\.\s*/, "") || view.equation;
+  const feedStatus = meta?.firstInnings.replace(/^First innings\.\s*/, "") ?? "";
+  const publishedStatus = /need|trail|lead|stumps|session|won|opt to|break|rain|lunch|\btea\b/i.test(feedStatus);
+  const statusLine = publishedStatus ? feedStatus : noChase ? feedStatus || view.equation : view.equation;
 
   return (
     <section className="mp-glass relative mt-3 min-h-[32rem] overflow-hidden rounded-3xl p-4 sm:p-5" aria-label="Score">
@@ -57,7 +59,7 @@ export function Scorebug({
             </p>
             <p className="mb-1 font-mono text-sm text-[var(--mp-lime)] tabular-nums">{score?.oversLabel ?? "0.0"}</p>
           </div>
-          <p className="mt-2 line-clamp-2 h-10 max-w-md text-sm text-white/80">{noChase ? statusLine : view.equation}</p>
+          <p className="mt-2 line-clamp-2 h-10 max-w-md text-sm text-white/80">{statusLine}</p>
         </div>
         <div className="grid size-[4.5rem] shrink-0 place-items-center">
           {noChase ? (

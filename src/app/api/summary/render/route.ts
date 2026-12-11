@@ -3,6 +3,7 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { mp4UnavailableResponse, serverMp4Available, tempDownloadPath } from "@/lib/host";
+import { startHostedRender } from "@/providers/video/hosted-render";
 import { summaryFilmSchema } from "@/remotion/summary-schema";
 
 export const maxDuration = 300;
@@ -25,8 +26,10 @@ export async function POST(request: Request): Promise<Response> {
 }
 
 async function startSummaryRender(request: Request): Promise<Response> {
+  const json = await request.clone().json().catch(() => null);
+  const hosted = json && typeof json === "object" && "matchId" in json;
+  if (hosted || process.env.JSON2VIDEO_API_KEY) return startHostedRender(request);
   if (!serverMp4Available()) return mp4UnavailableResponse();
-  const json = await request.json().catch(() => null);
   const parsed = summaryFilmSchema.safeParse(json);
   if (!parsed.success) return Response.json({ error: "Summary props are invalid." }, { status: 400 });
   const id = randomUUID();

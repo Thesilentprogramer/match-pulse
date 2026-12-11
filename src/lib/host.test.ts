@@ -6,6 +6,7 @@ import { clientMp4Available, MP4_UNAVAILABLE_MESSAGE, mp4UnavailableResponse, se
 describe("vercel host", () => {
   it("keeps MP4 rendering off Vercel and on a local Node process", () => {
     expect(serverMp4Available({ NODE_ENV: "test", VERCEL: "1" })).toBe(false);
+    expect(serverMp4Available({ NODE_ENV: "test", VERCEL: "1", JSON2VIDEO_API_KEY: "present" })).toBe(true);
     expect(serverMp4Available({ NODE_ENV: "test" })).toBe(true);
   });
 

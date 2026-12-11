@@ -16,7 +16,8 @@ export function SummaryStage({
   film,
   note,
   mp4,
-  job,
+  videoUrl,
+  renderingSeconds,
   browserVoice,
   onDownload,
   onShare,
@@ -24,7 +25,8 @@ export function SummaryStage({
   film: SummaryFilm;
   note: string | null;
   mp4: boolean;
-  job: { id: string; progress: number } | null;
+  videoUrl: string | null;
+  renderingSeconds: number | null;
   browserVoice: boolean;
   onDownload: () => void;
   onShare: () => void;
@@ -91,11 +93,12 @@ export function SummaryStage({
           </div>
         }
       />
+      {videoUrl ? <video src={videoUrl} controls className="w-full rounded-xl bg-black" /> : null}
       <div className="flex h-10 items-center gap-2">
         {mp4 ? (
-          <Button type="button" onClick={onDownload} disabled={Boolean(job)}>
+          <Button type="button" onClick={onDownload} disabled={renderingSeconds !== null}>
             <Download />
-            {job ? `Rendering ${Math.round(job.progress * 100)}%` : "Download"}
+            {videoUrl ? "Download MP4" : renderingSeconds !== null ? `Rendering ${renderingSeconds}s` : "Generate MP4"}
           </Button>
         ) : (
           <p className="text-xs text-white/55">{MP4_UNAVAILABLE_MESSAGE}</p>

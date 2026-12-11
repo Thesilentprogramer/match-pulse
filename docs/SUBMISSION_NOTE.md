@@ -1,4 +1,4 @@
-Fans second-screen a live match, and after cash contests ended that screen often feels empty. The score, the chat, and a fantasy total all shout at once, and a new fan will not ask what any of it means.
+Fans second-screen a live match, and that screen often feels empty. The score, the chat, and a fantasy total all shout at once, and a new fan will not ask what any of it means.
 
 Match Pulse is the live log, made readable. Moment cards and a win-chance swing arrive with each ball. Before the over, you and a private pod stake free Pulse Points — not cash, not purchasable, not redeemable — on two or three calls. A companion answers in English, Hinglish, or plain language and may quote only numbers from the balls already received.
 
@@ -8,4 +8,4 @@ Live scores try Cricbuzz first, then a budgeted CricAPI board, then the recorded
 
 Built with Cursor cloud agents. The companion uses the Vercel AI SDK when a key is set. A desk voice covers the demo with no key.
 
-Word count: 183
+Word count: 178

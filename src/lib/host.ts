@@ -1,8 +1,9 @@
 import path from "node:path";
 import { tmpdir } from "node:os";
 
-/** Remotion `renderMedia` needs a long-lived Node process and a browser binary. */
+/** Remotion `renderMedia` needs a long-lived Node process. JSON2Video covers Vercel when its key is set. */
 export function serverMp4Available(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env.JSON2VIDEO_API_KEY) return true;
   return env.VERCEL !== "1";
 }
 

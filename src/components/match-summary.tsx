@@ -30,7 +30,8 @@ export function MatchSummaryButton() {
   const [voice, setVoice] = useState<string | null>(null);
   const [mp4, setMp4] = useState(true);
   const [note, setNote] = useState<string | null>(null);
-  const [job, setJob] = useState<{ id: string; progress: number } | null>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [renderingSeconds, setRenderingSeconds] = useState<number | null>(null);
   const opening = useRef(false);
   const [language, setLanguage] = useState<"en-IN" | "hi-IN">("en-IN");
 
@@ -48,7 +49,6 @@ export function MatchSummaryButton() {
     const key = `${summaryCacheKey(state.meta.id, state.deliveries, state.card ? state.meta.id : null)}:${language}`;
     const hit = cache.get(key);
     setOpen(true);
-    setJob(null);
     if (hit) {
       setFilm(hit.film);
       setVoice(hit.voice);
@@ -105,44 +105,60 @@ export function MatchSummaryButton() {
   }
 
   async function download() {
-    if (!film || !mp4) {
-      toast(MP4_UNAVAILABLE_MESSAGE);
+    if (videoUrl) {
+      const link = document.createElement("a");
+      link.href = videoUrl;
+      link.download = "match-summary.mp4";
+      link.target = "_blank";
+      link.rel = "noreferrer";
+      link.click();
       return;
     }
-    setJob({ id: "", progress: 0.05 });
+    if (!film || !mp4 || renderingSeconds !== null) {
+      if (!mp4) toast(MP4_UNAVAILABLE_MESSAGE);
+      return;
+    }
+    const state = useMatchStore.getState();
+    const startedAt = Date.now();
+    setRenderingSeconds(0);
     const response = await fetch("/api/summary/render", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(film),
+      body: JSON.stringify({
+        matchId: state.matchId,
+        language,
+        key: state.meta ? summaryCacheKey(state.meta.id, state.deliveries, state.card ? state.meta.id : null) : "",
+      }),
     });
-    const started = (await response.json().catch(() => null)) as { jobId?: string; error?: string; unavailable?: boolean } | null;
-    if (!response.ok || !started?.jobId) {
-      setJob(null);
+    const started = (await response.json().catch(() => null)) as { project?: string; state?: string; url?: string; error?: string } | null;
+    if (started?.state === "done" && started.url) {
+      setVideoUrl(started.url);
+      setRenderingSeconds(null);
+      return;
+    }
+    if (!response.ok || !started?.project) {
+      setRenderingSeconds(null);
       toast(started?.error ?? MP4_UNAVAILABLE_MESSAGE);
       return;
     }
-    const jobId = started.jobId;
-    for (let attempt = 0; attempt < 80; attempt += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      const status = await fetch(`/api/summary/render?jobId=${jobId}`);
-      const body = (await status.json()) as { status: string; progress: number; error?: string | null };
-      setJob({ id: jobId, progress: body.progress });
-      if (body.status === "error") {
-        setJob(null);
-        toast(body.error ?? "Render failed.");
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      setRenderingSeconds(Math.max(1, Math.round((Date.now() - startedAt) / 1000)));
+      const status = await fetch(`/api/summary/render/${started.project}`);
+      const body = (await status.json().catch(() => null)) as { state?: string; url?: string; error?: string } | null;
+      if (!status.ok || body?.state === "error") {
+        setRenderingSeconds(null);
+        toast(body?.error ?? "Render failed.");
         return;
       }
-      if (body.status === "done") {
-        const link = document.createElement("a");
-        link.href = `/api/summary/render?jobId=${jobId}&download=1`;
-        link.download = "match-summary.mp4";
-        link.click();
-        setJob(null);
+      if (body?.state === "done" && body.url) {
+        setVideoUrl(body.url);
+        setRenderingSeconds(null);
         return;
       }
     }
-    setJob(null);
-    toast("The render is still going. Try the download again in a moment.");
+    setRenderingSeconds(null);
+    toast("The render is still going. Try Generate MP4 again in a moment.");
   }
 
   async function share() {
@@ -206,7 +222,8 @@ export function MatchSummaryButton() {
               film={film}
               note={note}
               mp4={mp4}
-              job={job}
+              videoUrl={videoUrl}
+              renderingSeconds={renderingSeconds}
               browserVoice={voice === "browser" && film.scenes.every((scene) => !scene.audioSrc)}
               onDownload={() => void download()}
               onShare={() => void share()}

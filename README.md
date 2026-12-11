@@ -91,6 +91,7 @@ Copy `.env.example` to `.env.local`. Every variable is optional.
 | `GNANI_API_KEY` | Match Summary voice. Vachana TTS, tried first. Server only |
 | `GNANI_VOICE` | Defaults to `Nalini` |
 | `GNANI_LANGUAGE` | Defaults to `en-IN`. The summary can also ask for `hi-IN` |
+| `JSON2VIDEO_API_KEY` | Match Summary MP4 on Vercel. Server only. Without it the in-browser player is the film |
 | `OPENAI_API_KEY` | Companion, commentary, and speech when Gnani is absent or down |
 | `OPENAI_MODEL` | Defaults to `gpt-4o-mini` |
 | `AI_GATEWAY_API_KEY` | Same calls through the Vercel AI Gateway |

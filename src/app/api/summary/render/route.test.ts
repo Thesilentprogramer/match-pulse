@@ -12,6 +12,7 @@ afterEach(() => {
 
 describe("mp4 routes on Vercel", () => {
   it("refuses summary and story renders before starting Remotion", async () => {
+    delete process.env.JSON2VIDEO_API_KEY;
     process.env.VERCEL = "1";
     const summary = await renderSummary(
       new Request("http://127.0.0.1/api/summary/render", {

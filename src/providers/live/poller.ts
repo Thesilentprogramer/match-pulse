@@ -116,6 +116,7 @@ export function createLivePoller(deps: PollerDeps) {
   }
 
   async function getMatch(id: string): Promise<MatchSnap> {
+    if (/^\d+$/.test(id)) id = `cb-${id}`;
     if (isDemoMatch(id)) return demoSnap(id);
     const board = boards.get(id);
     if (board && deps.now() < board.nextAt) return board.snap;

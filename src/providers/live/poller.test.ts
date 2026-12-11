@@ -53,6 +53,9 @@ describe("live poller", () => {
     await poller.getMatch("cb-175690");
     expect(calls().matchCalls).toBe(2);
     expect(calls().apiCalls).toBe(0);
+    const byNumber = await poller.getMatch("175690");
+    expect(byNumber.id).toBe("cb-175690");
+    expect(byNumber.badge).toBe("cricbuzz");
   });
 
   it("fails over to CricAPI, then the demo, without an empty list", async () => {
